@@ -1,0 +1,6 @@
+yolo11n_640x640.onnx: 579 images, Python 5525 boxes, C++ 5525 boxes, 5525 paired; max box difference 0.0005 px, max score difference 5.07e-07
+PARITY OK
+yolo11n_512x640.onnx: 579 images, Python 5531 boxes, C++ 5531 boxes, 5531 paired; max box difference 0.0005 px, max score difference 5.07e-07
+PARITY OK
+yolo11n_544x672_int8_minmax_pc_fp32head.onnx: 579 images, Python 5446 boxes, C++ 5446 boxes, 5446 paired; max box difference 0.0006 px, max score difference 5.07e-07
+PARITY OK

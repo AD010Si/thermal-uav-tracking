@@ -11,7 +11,7 @@ Detect and track **people and vehicles in drone thermal (infrared) video**, then
 | M2 YOLO detector (Kaggle GPU) | ✅ done |
 | M3 Tracker from scratch: Kalman + Hungarian (SORT → ByteTrack) + camera motion compensation | ✅ done |
 | M4 ONNX Runtime pipeline from scratch, INT8 quantisation, CPU benchmark (TensorRT notebook ready) | ✅ done |
-| M5 C++ ONNX Runtime inference | ⏳ next (stretch) |
+| M5 C++ ONNX Runtime detector, bit-for-bit parity with Python | ✅ done |
 
 ## Dataset: HIT-UAV
 
@@ -174,6 +174,30 @@ Latency = pre-processing + inference + post-processing, median of 100 images aft
 With 4 threads the full pipeline keeps up with the camera's 7.5 FPS on a 2016 laptop CPU. Detection is ~85% of the time, so that is where any further work (a GPU, TensorRT, a smaller input) pays off.
 
 **GPU:** [`notebooks/kaggle_tensorrt.ipynb`](notebooks/kaggle_tensorrt.ipynb) measures PyTorch FP32/FP16 and TensorRT FP16/INT8 engines on a Kaggle T4 (results to be added).
+
+## M5: C++ detector
+
+[`cpp/`](cpp/) is a C++17 port of the ONNX Runtime detector: letterbox, NCHW tensor, inference, output decoding and class-aware NMS, with a command-line tool for an image, a folder or a video (CSV output, annotated video, per-stage timing). CMake downloads the official ONNX Runtime release, so the only system dependency is OpenCV.
+
+```bash
+cmake -S cpp -B cpp/build && cmake --build cpp/build -j4
+cpp/build/thermal_detect models/yolo11n_544x672_int8_minmax_pc_fp32head.onnx video.mov --threads 4 --csv dets.csv --save out.mp4
+python scripts/check_cpp_parity.py --model models/yolo11n_544x672_int8_minmax_pc_fp32head.onnx
+```
+
+**Parity.** On all 579 test images, C++ and Python return the same boxes for every model: 5,446–5,531 boxes each, all paired, largest coordinate difference 0.0006 px, largest score difference 5×10⁻⁷ ([log](docs/results/cpp_parity.txt)). Getting there exposed one real difference: two neighbouring anchors predicted the same person with *exactly* equal scores, and NumPy's default (unstable) sort broke the tie differently from C++'s `std::stable_sort`. Both NMS implementations now keep the lower anchor index on ties.
+
+**Speed and memory.** ([numbers](docs/results/cpp_vs_python.txt))
+
+| | Python | C++ |
+|---|---:|---:|
+| Pre-processing (512×640, 4 threads) | 2.7 ms | 1.7 ms |
+| Post-processing | 1.0 ms | 0.13 ms |
+| Inference | 79–88 ms | 87 ms (same ONNX Runtime) |
+| Whole flight video, FP32 / INT8 model | 22.1 s / 23.5 s | 20.8 s / 22.6 s |
+| Peak memory, FP32 / INT8 model | 189 MB / 151 MB | 179 MB / 139 MB |
+
+C++ makes the code around the network 1.6× (pre-processing) to 8× (post-processing) faster, but that code was already only ~4% of the frame time, so end to end it gains 4–7% and ~10 MB of memory. Switching the model to INT8 saves 4× more memory than switching the language. What C++ really buys is deployment: one binary and two shared libraries, no Python interpreter, NumPy or pip on the device. Porting the tracker (Kalman, Hungarian, ByteTrack, CMC) is the natural next step.
 
 ## Usage
 

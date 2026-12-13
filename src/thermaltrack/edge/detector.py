@@ -29,7 +29,7 @@ def letterbox(img, shape, pad_value=114):
 
 def nms(boxes, scores, iou_thresh):
     """Greedy non-maximum suppression. boxes (N, 4) xyxy. Returns kept indices, best first."""
-    order = np.argsort(-scores)
+    order = np.argsort(-scores, kind="stable")  # ties: lowest anchor index first, as in the C++ port
     areas = (boxes[:, 2] - boxes[:, 0]) * (boxes[:, 3] - boxes[:, 1])
     keep = []
     while order.size:

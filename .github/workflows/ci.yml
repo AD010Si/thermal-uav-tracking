@@ -9,3 +9,10 @@ jobs:
         with: { python-version: "3.11" }
       - run: pip install numpy scipy opencv-python-headless pytest
       - run: pytest -q
+  cpp-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libopencv-dev
+      - run: cmake -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Release && cmake --build cpp/build -j4
+      - run: (cpp/build/thermal_detect 2>&1 || true) | grep -q usage   # binary links and starts

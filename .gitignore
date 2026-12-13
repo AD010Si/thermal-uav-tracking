@@ -12,3 +12,4 @@ outputs/
 *.engine
 *.mp4
 *.mov
+cpp/build/

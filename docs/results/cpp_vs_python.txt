@@ -1,0 +1,12 @@
+Detection only, HIT-UAV flight 60m-40_3 (217 frames), 4 ORT threads, Intel i3-6006U.
+Wall time includes start-up and video decoding; peak RSS per process.
+
+model                                       C++ wall   C++ RSS   Python wall   Python RSS
+yolo11n_512x640                             20.75 s    179 MB    22.13 s       189 MB
+yolo11n_544x672_int8_minmax_pc_fp32head     22.56 s    139 MB    23.53 s       151 MB
+
+Per-frame medians (test images, C++):  FP32 512x640: pre 1.5 + infer 138.4 + post 0.09 ms (1 thread)
+                                                     pre 1.7 + infer  87.4 + post 0.13 ms (4 threads)
+Per-frame medians (test images, Python): FP32 512x640: pre 3.2 + infer 132.8 + post 0.8 ms (1 thread)
+                                                       pre 2.7 + infer  79.2 + post 1.0 ms (4 threads)
+Start-up to first detection: ~0.7-0.8 s in both (ONNX Runtime session creation dominates).
