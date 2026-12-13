@@ -77,7 +77,7 @@ def main():
 
     images = sorted(glob.glob(os.path.join(args.data, "images", args.split, "*.jpg")))
     label_dir = os.path.join(args.data, "labels", args.split)
-    new = not os.path.exists(args.out)
+    new = not os.path.exists(args.out) or os.path.getsize(args.out) == 0
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     with open(args.out, "a", newline="") as f:
         w = csv.writer(f)

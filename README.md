@@ -2,16 +2,88 @@
 
 ![tests](https://github.com/AD010Si/thermal-uav-tracking/actions/workflows/ci.yml/badge.svg)
 ![python](https://img.shields.io/badge/python-3.10%2B-blue)
+![c++](https://img.shields.io/badge/C%2B%2B-17-blue)
 
-Detect and track **people and vehicles in drone thermal (infrared) video**, then make the model fast enough for edge hardware with ONNX, INT8 quantisation and TensorRT. Work in progress; see [ROADMAP.md](ROADMAP.md).
+Finds and follows **people and vehicles in drone thermal (infrared) video**, and runs in real time on a 2016 laptop CPU. A YOLO11 detector is fine-tuned on the HIT-UAV dataset. The tracker (Kalman filter, Hungarian matching, ByteTrack and camera motion compensation), the inference pipeline, INT8 quantisation and a C++ port are built and measured step by step.
 
-| Milestone | Status |
+<p align="center"><img src="docs/figures/m3_bytetrack_cmc.gif" width="70%"><br>
+<sub>YOLO11n + ByteTrack with camera motion compensation on a HIT-UAV flight at 60 m. Number = track ID.</sub></p>
+
+## Results at a glance
+
+| | Result |
 |---|---|
-| M1 Data pipeline + EDA | ✅ done |
-| M2 YOLO detector (Kaggle GPU) | ✅ done |
-| M3 Tracker from scratch: Kalman + Hungarian (SORT → ByteTrack) + camera motion compensation | ✅ done |
-| M4 ONNX Runtime pipeline from scratch, INT8 quantisation, CPU benchmark (TensorRT notebook ready) | ✅ done |
-| M5 C++ ONNX Runtime detector, bit-for-bit parity with Python | ✅ done |
+| **Detection** (test split, 579 images) | YOLO11n **0.857 mAP@50**, 0.560 mAP@50-95; YOLO11s 0.872 / 0.582 |
+| **Small objects** | 91–92% of people only 8–16 px across are still found (confidence ≥ 0.25) |
+| **Tracking** (synthetic scenes with known IDs) | IDF1 **0.46 → 0.81** and ID switches **99 → 10** from camera motion compensation |
+| **Tracking** (5 real flights, no labels) | 41% fewer track IDs, 71% fewer mid-frame re-births than plain ByteTrack |
+| **Edge** (Intel i3-6006U CPU) | INT8 model: 3.1 MB, 126 ms/frame on 1 thread; full pipeline **8.1 FPS on 4 threads** (camera: 7.5 FPS) |
+| **C++** | Same boxes as Python on all 579 test images (≤ 0.0006 px); 4–7% faster, ~10 MB less memory |
+
+## Pipeline
+
+```mermaid
+flowchart LR
+    A[Thermal frame<br/>640×512] --> B[Letterbox<br/>544×672]
+    B --> C[YOLO11n<br/>ONNX Runtime, INT8]
+    C --> D[Decode + NMS]
+    A --> E[Camera motion<br/>optical flow + RANSAC]
+    D --> F[ByteTrack<br/>Kalman + Hungarian]
+    E --> F
+    F --> G[Tracks with IDs]
+```
+
+## What is built from scratch
+
+Ultralytics is used to **train** the detector and to export it to ONNX. Everything that runs afterwards is written here and checked against a reference:
+
+| Component | Checked against |
+|---|---|
+| Hungarian algorithm, Kalman filter, SORT, ByteTrack | brute force and SciPy; Ultralytics' ByteTrack (same scores within 1–2 points) |
+| Camera motion compensation (Lucas–Kanade flow + RANSAC) | known image shifts; synthetic scenes with known camera motion |
+| MOTA, IDF1 | `motmetrics`: identical on every case |
+| Letterbox, output decoding, NMS, COCO-style mAP | Ultralytics' validator (within 0.8 mAP points) |
+| INT8 post-training quantisation setup (ONNX Runtime) | FP32 model on the test split |
+| C++17 detector | the Python pipeline, box for box |
+
+## Key findings
+
+1. **Camera shake, not the detector, breaks identities.** The drone's image jumps up to 56 px between frames while a person is 15 px wide. Moving every track by the estimated camera motion before matching (25 ms per frame) cut ID switches by 10× on synthetic scenes.
+2. **Naive INT8 quantisation gives mAP 0.** Box coordinates (0–645 px) and class scores (0–1) share one output tensor and so one INT8 scale; every score rounds to zero. Keeping the 7 output convolutions and the box decoder in FP32 recovers accuracy to within 0.6 points.
+3. **A 16 px border is worth +2.2 mAP@50-95** for 12% more pixels, more than INT8 costs. This also explained why Ultralytics' validator first scored higher than our ONNX pipeline.
+4. **Lighting matters more than altitude.** Accuracy drops 14 mAP@50 points between the dataset's two lighting conditions but only 4.5 points from 60 m to 130 m.
+5. **Most false alarms are warm background blobs called "Person"** (376 of 681). Tracking filters many of them out, because clutter does not move like a person for long.
+
+<p align="center"><img src="docs/figures/m4_accuracy_vs_latency.png" width="75%"></p>
+
+## Limitations
+
+- **No tracking ground truth on real video.** HIT-UAV's flight videos are unlabelled, so real-video tracking is judged by proxies (track count, short tracks, mid-frame births), and exact MOTA/IDF1 come from synthetic scenes whose detector-noise model is invented. Hand-labelling a clip (e.g. in CVAT) would close this gap.
+- **One dataset.** All numbers come from HIT-UAV (schools, parking lots, roads, playgrounds); other thermal cameras and scenes are untested. The dataset says it covers day and night, but not which value of its light flag is which; flag 0 = day is inferred from the images.
+- **The demo videos may come from the same flights as training images**, since HIT-UAV's images were extracted from flight footage. Detection on the videos may therefore look better than on unseen footage; the test-split numbers are the reliable ones.
+- **One CPU.** Latency is measured on a single 2016 laptop CPU without VNNI; INT8 gains more on CPUs with 8-bit dot-product instructions and on ARM. GPU/TensorRT numbers are pending ([notebook ready](notebooks/kaggle_tensorrt.ipynb)).
+- **INT8 calibration** uses MinMax only; percentile and entropy calibration are not evaluated yet (the run was interrupted).
+- **The tracker runs in Python**; only the detector is ported to C++.
+
+## Repository layout
+
+```
+src/thermaltrack/
+  hituav.py          dataset conversion (COCO JSON -> YOLO), flight metadata from file names
+  tracking/          Hungarian, Kalman, SORT, ByteTrack, camera motion, MOT metrics, synthetic scenes
+  edge/              ONNX Runtime detector (letterbox, decode, NMS) and COCO-style mAP
+cpp/                 C++17 detector + thermal_detect CLI (CMake fetches ONNX Runtime)
+scripts/             data prep, EDA, training, evaluation, tracking, quantisation, benchmarks
+notebooks/           Kaggle GPU training (M2) and TensorRT benchmark (M4)
+docs/                figures and raw result files
+tests/               31 tests (the C++ parity test runs when cpp/build exists)
+```
+
+Project milestones and what each one taught: [ROADMAP.md](ROADMAP.md).
+
+---
+
+# Details by milestone
 
 ## Dataset: HIT-UAV
 
@@ -136,7 +208,7 @@ With CMC the same objects are covered by 41% fewer IDs, mid-frame births drop by
 
 ## M4 results: running on a laptop CPU
 
-The deployed pipeline uses **no PyTorch and no Ultralytics**: ONNX Runtime, OpenCV and NumPy only. Pre-processing (letterbox), decoding the raw `(1, 8, N)` output, class-aware NMS and the mAP used to score it are all written in [`src/thermaltrack/edge/`](src/thermaltrack/edge/). On the same ONNX file, our mAP is within 0.6 points of Ultralytics' validator, and the exported graph matches PyTorch to 0.0014 px.
+The deployed pipeline uses **no PyTorch and no Ultralytics**: ONNX Runtime, OpenCV and NumPy only. Pre-processing (letterbox), decoding the raw `(1, 8, N)` output, class-aware NMS and the mAP used to score it are all written in [`src/thermaltrack/edge/`](src/thermaltrack/edge/). On the same ONNX file, our mAP is within 0.8 points of Ultralytics' validator, and the exported graph matches PyTorch to 0.0014 px.
 
 Test split, 579 images; Intel Core i3-6006U (2 cores / 4 threads, AVX2, no VNNI), ONNX Runtime 1.32 ([raw numbers](docs/results/edge_benchmark.csv)):
 

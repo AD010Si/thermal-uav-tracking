@@ -11,7 +11,7 @@ Each milestone ends with something you can show on GitHub.
 | M3 | **Tracker from scratch** | Kalman filter + Hungarian matching (SORT), then ByteTrack's two-stage association, then camera motion compensation (optical flow + RANSAC); synthetic scenes with known IDs for MOTA/IDF1; run on the HIT-UAV flight videos and compare with Ultralytics' built-in ByteTrack | Multi-object tracking, Kalman filters, assignment problems, MOT metrics, optical flow, ID switches | Laptop |
 | M4 | **Edge optimisation** | ONNX export; ONNX Runtime pipeline with own NMS and mAP; INT8 static quantisation (calibration, FP32 head); input-size study; end-to-end FPS with tracking; TensorRT FP16/INT8 notebook for a Kaggle GPU | ONNX, quantisation + calibration, latency benchmarking, evaluation pitfalls | Laptop + Kaggle GPU |
 | M5 | **C++ inference** | C++17 ONNX Runtime detector (letterbox, decode, NMS), CLI for images/video, CMake fetching ORT, parity check against Python, speed/memory comparison, CI build | C++, CMake, deployment-style code, numerical parity testing | Laptop |
-| M6 | **Showcase** | README with results, demo GIF, limitations | Technical writing | Laptop |
+| M6 | **Showcase** | README front page: results at a glance, pipeline diagram, what is built from scratch, key findings, accuracy-vs-latency chart, limitations | Technical writing, honest reporting | Laptop |
 
 ## Data
 
