@@ -1,0 +1,16 @@
+model=yolo11n split=test conf=0.25 IoU>=0.5 images=579
+size      class             GT  recall
+<8 px     all               17   0.529
+8-16 px   all             1665   0.897
+          Person          1592   0.909
+          Car               27   0.815
+          Bicycle           46   0.543
+16-32 px  all             1696   0.902
+          Person           995   0.925
+          Car              323   0.923
+          Bicycle          374   0.829
+>=32 px   all             1402   0.974
+          Car              988   0.981
+          Bicycle          376   0.987
+          OtherVehicle      30   0.667
+overall recall 0.920  precision 0.844  false positives 814 (Person: 455, Car: 175, Bicycle: 162, OtherVehicle: 22)

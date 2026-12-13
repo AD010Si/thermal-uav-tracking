@@ -59,7 +59,7 @@ def main():
     )
     if not args.smoke:
         metrics = model.val(data=args.data, split="test", imgsz=args.imgsz, plots=True,
-                            project=os.path.abspath("runs"), name=(args.name or "model") + "_test", exist_ok=True)
+                            project=os.path.abspath("runs"), name=(args.name or os.path.splitext(os.path.basename(args.model))[0]) + "_test", exist_ok=True)
         print(f"TEST  mAP50 {metrics.box.map50:.3f}  mAP50-95 {metrics.box.map:.3f}")
 
 
