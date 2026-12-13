@@ -1,0 +1,7 @@
+ultralytics>=8.3
+numpy
+matplotlib
+onnx
+onnxruntime
+scipy
+pytest
