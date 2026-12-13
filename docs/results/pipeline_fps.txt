@@ -1,0 +1,24 @@
+yolo11n_512x640.onnx, 1 thread(s), 217 frames, 66 track IDs
+  detect         median  144.8 ms   p95  151.5 ms
+  camera motion  median    8.3 ms   p95    9.8 ms
+  track          median    6.5 ms   p95   13.0 ms
+  total          median  160.4 ms   p95  170.5 ms
+  end-to-end     6.2 FPS (video is 7.5 FPS)
+yolo11n_512x640.onnx, 4 thread(s), 217 frames, 66 track IDs
+  detect         median   99.1 ms   p95  118.8 ms
+  camera motion  median   12.8 ms   p95   17.0 ms
+  track          median    7.8 ms   p95   18.6 ms
+  total          median  121.6 ms   p95  150.6 ms
+  end-to-end     8.2 FPS (video is 7.5 FPS)
+yolo11n_544x672_int8_minmax_pc_fp32head.onnx, 1 thread(s), 217 frames, 69 track IDs
+  detect         median  131.5 ms   p95  137.7 ms
+  camera motion  median    8.2 ms   p95   10.2 ms
+  track          median    6.0 ms   p95   12.8 ms
+  total          median  146.5 ms   p95  156.8 ms
+  end-to-end     6.8 FPS (video is 7.5 FPS)
+yolo11n_544x672_int8_minmax_pc_fp32head.onnx, 4 thread(s), 217 frames, 69 track IDs
+  detect         median  101.9 ms   p95  111.0 ms
+  camera motion  median   13.5 ms   p95   17.1 ms
+  track          median    7.2 ms   p95   17.2 ms
+  total          median  123.5 ms   p95  141.8 ms
+  end-to-end     8.1 FPS (video is 7.5 FPS)

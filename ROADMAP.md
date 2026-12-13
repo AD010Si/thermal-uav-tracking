@@ -9,7 +9,7 @@ Each milestone ends with something you can show on GitHub.
 | M1 | **Data pipeline** ✅ | HIT-UAV JSON → YOLO converter, checked against the official labels; EDA of class balance and box sizes | Detection label formats (COCO/VOC/YOLO), dataset auditing, tiny-object statistics | Laptop |
 | M2 | **Detector** | Fine-tune YOLO11n/s on thermal images; mAP per class, altitude band and day/night | Object detection, transfer learning, mAP@50 vs mAP@50-95, error analysis | Kaggle GPU (free) |
 | M3 | **Tracker from scratch** | Kalman filter + Hungarian matching (SORT), then ByteTrack's two-stage association, then camera motion compensation (optical flow + RANSAC); synthetic scenes with known IDs for MOTA/IDF1; run on the HIT-UAV flight videos and compare with Ultralytics' built-in ByteTrack | Multi-object tracking, Kalman filters, assignment problems, MOT metrics, optical flow, ID switches | Laptop |
-| M4 | **Edge optimisation** | ONNX export; ONNX Runtime FP32 vs INT8 static quantisation; TensorRT FP16 on GPU; accuracy-vs-latency table | ONNX, quantisation + calibration, latency benchmarking | Laptop + Kaggle GPU |
+| M4 | **Edge optimisation** | ONNX export; ONNX Runtime pipeline with own NMS and mAP; INT8 static quantisation (calibration, FP32 head); input-size study; end-to-end FPS with tracking; TensorRT FP16/INT8 notebook for a Kaggle GPU | ONNX, quantisation + calibration, latency benchmarking, evaluation pitfalls | Laptop + Kaggle GPU |
 | M5 | **C++ inference** *(stretch)* | Minimal C++ ONNX Runtime detector | C++, CMake, deployment-style code | Laptop |
 | M6 | **Showcase** | README with results, demo GIF, limitations | Technical writing | Laptop |
 

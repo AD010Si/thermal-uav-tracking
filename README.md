@@ -10,8 +10,8 @@ Detect and track **people and vehicles in drone thermal (infrared) video**, then
 | M1 Data pipeline + EDA | ✅ done |
 | M2 YOLO detector (Kaggle GPU) | ✅ done |
 | M3 Tracker from scratch: Kalman + Hungarian (SORT → ByteTrack) + camera motion compensation | ✅ done |
-| M4 ONNX, INT8 quantisation, TensorRT FP16 | ⏳ next |
-| M5 C++ ONNX Runtime inference | stretch |
+| M4 ONNX Runtime pipeline from scratch, INT8 quantisation, CPU benchmark (TensorRT notebook ready) | ✅ done |
+| M5 C++ ONNX Runtime inference | ⏳ next (stretch) |
 
 ## Dataset: HIT-UAV
 
@@ -134,6 +134,47 @@ On the five real flights (1,983 frames, YOLO11n detections, CMC estimated from t
 
 With CMC the same objects are covered by 41% fewer IDs, mid-frame births drop by 71%, and the median track lasts 7.9 s instead of 2.7 s on the jerkiest flight, while the number of boxes reported per frame goes *up* (13.3 → 16.7). These are proxies: a hand-labelled clip would turn them into real MOTA/IDF1 numbers.
 
+## M4 results: running on a laptop CPU
+
+The deployed pipeline uses **no PyTorch and no Ultralytics**: ONNX Runtime, OpenCV and NumPy only. Pre-processing (letterbox), decoding the raw `(1, 8, N)` output, class-aware NMS and the mAP used to score it are all written in [`src/thermaltrack/edge/`](src/thermaltrack/edge/). On the same ONNX file, our mAP is within 0.6 points of Ultralytics' validator, and the exported graph matches PyTorch to 0.0014 px.
+
+Test split, 579 images; Intel Core i3-6006U (2 cores / 4 threads, AVX2, no VNNI), ONNX Runtime 1.32 ([raw numbers](docs/results/edge_benchmark.csv)):
+
+| YOLO11n variant | Size | mAP@50 | mAP@50-95 | 1 thread | 4 threads |
+|---|---:|---:|---:|---:|---:|
+| FP32, 512×640 input | 10.1 MB | 0.853 | 0.546 | 137 ms | 83 ms |
+| INT8, whole model | 2.9 MB | **0.000** | **0.000** | 99 ms | 60 ms |
+| INT8, head kept FP32 | 3.1 MB | 0.848 | 0.540 | 107 ms | 75 ms |
+| FP32, 544×672 (16 px border) | 10.2 MB | 0.864 | 0.568 | 148 ms | 93 ms |
+| **INT8 head FP32, 544×672** | **3.1 MB** | 0.856 | 0.558 | 126 ms | 93 ms |
+| FP32, 640×640 (square, 64 px bars) | 10.2 MB | 0.867 | 0.565 | 167 ms | 104 ms |
+| *YOLO11s FP32, 512×640* | 36.1 MB | 0.873 | 0.580 | 390 ms | 213 ms |
+
+Latency = pre-processing + inference + post-processing, median of 100 images after warm-up. INT8 is post-training static quantisation (QDQ, uint8 activations / int8 per-channel weights, `reduce_range` for non-VNNI CPUs, MinMax calibration on 200 training images).
+
+### What we learned
+
+- **Quantising the whole network gives mAP 0.** Every class score in the output is exactly 0. YOLO's last layer concatenates box coordinates (0–645 px) and class scores (0–1) into one tensor, and INT8 gives a tensor one scale: 256 levels over 0–645 is a step of 2.5, so every score rounds to zero. Keeping the 7 output convolutions and the box decoder (30 of 320 nodes) in FP32 restores accuracy to within 0.6 points.
+- **INT8 helps less than expected on this CPU:** 1.28× faster on one thread, 1.1× or less on four. Without VNNI (the 8-bit dot-product instruction), integer convolutions gain little over AVX2 FP32, and the FP32 head plus the quantise/dequantise boundaries eat part of the gain. A VNNI x86 or an ARM board with int8 dot products would show more; that is a hardware question, not a model one.
+- **A 16 px border is worth more than it costs.** Padding the 640×512 frame to 544×672 adds +2.2 mAP@50-95 (most for OtherVehicle, +5.8) for 12% more pixels, probably because objects touching the frame edge get context to the convolutions; this per-edge effect is not yet measured separately. Ultralytics' validator pads half a stride by default, which is why its `.pt` score was higher than our first ONNX number. The square 640×640 export gets similar accuracy at 25% more cost.
+- **Best trade-off: YOLO11n INT8 at 544×672.** It is more accurate *and* faster (1 thread) than the plain FP32 export, at a third of the file size. YOLO11s gains 2 more points but is 3× slower.
+- **Getting the mAP right took two fixes.** Matching predictions to objects by IoU instead of by confidence (the COCO rule) under-counted mAP by ~4 points, and reporting one class per box instead of every class above the threshold by ~1 more. Both are now tested.
+
+### End-to-end: detector + camera motion + ByteTrack
+
+[`scripts/run_pipeline.py`](scripts/run_pipeline.py) on the jerkiest flight (`60m-40_3`, 217 frames), [per-stage times](docs/results/pipeline_fps.txt):
+
+| Detector | Threads | Detect | Camera motion | Track | **End-to-end** |
+|---|---:|---:|---:|---:|---:|
+| FP32 512×640 | 1 | 145 ms | 8 ms | 7 ms | 6.2 FPS |
+| INT8 544×672 | 1 | 132 ms | 8 ms | 6 ms | 6.8 FPS |
+| FP32 512×640 | 4 | 99 ms | 13 ms | 8 ms | 8.2 FPS |
+| INT8 544×672 | 4 | 102 ms | 14 ms | 7 ms | **8.1 FPS** |
+
+With 4 threads the full pipeline keeps up with the camera's 7.5 FPS on a 2016 laptop CPU. Detection is ~85% of the time, so that is where any further work (a GPU, TensorRT, a smaller input) pays off.
+
+**GPU:** [`notebooks/kaggle_tensorrt.ipynb`](notebooks/kaggle_tensorrt.ipynb) measures PyTorch FP32/FP16 and TensorRT FP16/INT8 engines on a Kaggle T4 (results to be added).
+
 ## Usage
 
 ```bash
@@ -151,6 +192,11 @@ python scripts/detect_video.py --weights runs/yolo11n/weights/best.pt          #
 python scripts/eval_synthetic.py --reference                                   # MOTA/IDF1 on synthetic scenes
 python scripts/track_video.py --reference                                      # all trackers on the flight videos
 python scripts/track_video.py --render 60m-40_3 --tracker bytetrack+cmc        # annotated video
+
+yolo export model=runs/yolo11n/weights/best.pt format=onnx imgsz=544,672 opset=17   # -> best.onnx, move to models/
+python scripts/quantize.py models/yolo11n_544x672.onnx --per-channel --keep-head-fp32   # INT8
+python scripts/benchmark_edge.py models/yolo11n_544x672*.onnx                   # mAP + CPU latency
+python scripts/run_pipeline.py --model models/yolo11n_544x672_int8_minmax_pc_fp32head.onnx --threads 4
 pytest -q
 ```
 
