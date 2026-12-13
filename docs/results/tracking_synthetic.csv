@@ -1,0 +1,37 @@
+condition,tracker,MOTA,IDF1,IDSW,FP,FN
+default,SORT,0.6014,0.3977,106.7,48.9,975.4
+default,SORT + CMC,0.6891,0.6072,36.8,62.2,781.0
+default,ByteTrack (ours),0.7129,0.458,98.5,78.2,639.3
+default,"ByteTrack, no low-score stage",0.6618,0.4319,106.3,55.0,800.0
+default,ByteTrack + CMC,0.7638,0.8112,10.3,177.9,480.2
+default,Ultralytics ByteTrack (defaults),0.6623,0.4598,103.1,225.9,631.9
+static camera,SORT,0.6947,0.5954,44.3,122.7,945.4
+static camera,SORT + CMC,0.6947,0.5954,44.3,122.7,945.4
+static camera,ByteTrack (ours),0.7336,0.7995,8.7,379.9,582.4
+static camera,"ByteTrack, no low-score stage",0.6906,0.6805,25.0,271.3,831.2
+static camera,ByteTrack + CMC,0.7336,0.7995,8.7,379.9,582.4
+static camera,Ultralytics ByteTrack (defaults),0.6902,0.8464,2.1,642.3,485.9
+no camera jumps,SORT,0.7004,0.5864,38.0,59.6,778.6
+no camera jumps,SORT + CMC,0.6996,0.587,37.5,64.3,776.8
+no camera jumps,ByteTrack (ours),0.7861,0.7875,12.3,117.5,495.2
+no camera jumps,"ByteTrack, no low-score stage",0.7335,0.6868,24.3,78.4,676.6
+no camera jumps,ByteTrack + CMC,0.772,0.8013,8.7,171.7,484.7
+no camera jumps,Ultralytics ByteTrack (defaults),0.7493,0.8148,11.1,255.6,463.6
+fast camera (6 px/frame),SORT,0.5502,0.4158,76.0,28.6,842.1
+fast camera (6 px/frame),SORT + CMC,0.691,0.6672,24.8,46.1,589.7
+fast camera (6 px/frame),ByteTrack (ours),0.6438,0.4754,68.1,37.5,630.6
+fast camera (6 px/frame),"ByteTrack, no low-score stage",0.5936,0.4376,74.2,25.7,749.4
+fast camera (6 px/frame),ByteTrack + CMC,0.7752,0.8393,6.2,117.8,355.7
+fast camera (6 px/frame),Ultralytics ByteTrack (defaults),0.579,0.4643,78.8,119.6,672.1
+more misses (25%),SORT,0.4412,0.3341,95.9,45.1,1449.8
+more misses (25%),SORT + CMC,0.5276,0.5083,38.2,63.9,1241.6
+more misses (25%),ByteTrack (ours),0.5257,0.3852,100.1,78.0,1172.8
+more misses (25%),"ByteTrack, no low-score stage",0.5125,0.3757,101.8,52.3,1234.0
+more misses (25%),ByteTrack + CMC,0.576,0.6372,18.0,179.0,1009.3
+more misses (25%),Ultralytics ByteTrack (defaults),0.4908,0.3903,108.4,218.6,1121.9
+long low-score stretches,SORT,0.4436,0.2931,120.3,49.2,1439.5
+long low-score stretches,SORT + CMC,0.506,0.3896,74.1,62.2,1290.8
+long low-score stretches,ByteTrack (ours),0.6209,0.4098,102.2,88.3,902.8
+long low-score stretches,"ByteTrack, no low-score stage",0.5139,0.3405,118.5,63.0,1226.0
+long low-score stretches,ByteTrack + CMC,0.6874,0.6963,20.3,178.2,697.8
+long low-score stretches,Ultralytics ByteTrack (defaults),0.6002,0.4286,110.4,218.9,825.0

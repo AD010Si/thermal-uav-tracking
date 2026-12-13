@@ -1,0 +1,33 @@
+video       tracker         frames dets>=.5  tracks  short mid-births median s boxes/fr
+120m-30_3   sort               216      4.9      32      7         16      3.1      4.5
+120m-30_3   sort+cmc           216      4.9      19      2          5      7.1      4.7
+120m-30_3   bytetrack          216      4.9      26      4         12      5.1      4.7
+120m-30_3   bytetrack+cmc      216      4.9      16      1          4      7.9      4.9
+120m-30_3   ultralytics        216      4.9      37     11         13      3.1      4.8
+130m-60_3   sort               259      1.8      17      0          7      3.5      1.7
+130m-60_3   sort+cmc           259      1.8      16      1          6      3.5      1.7
+130m-60_3   bytetrack          259      1.8      16      0          5      3.7      1.8
+130m-60_3   bytetrack+cmc      259      1.8      16      1          5      3.7      1.8
+130m-60_3   ultralytics        259      1.8      19      3          5      3.5      1.8
+60m-30_1    sort              1045     14.5     289     50        168      3.5     12.2
+60m-30_1    sort+cmc          1045     14.5     192     42         59      5.0     14.0
+60m-30_1    bytetrack         1045     14.5     279     66        169      3.9     12.5
+60m-30_1    bytetrack+cmc     1045     14.5     153     17         33      7.5     14.5
+60m-30_1    ultralytics       1045     14.5     387    143        233      2.5     13.1
+60m-40_3    sort               217     16.4     128     48         94      1.7     13.3
+60m-40_3    sort+cmc           217     16.4      80      8         45      4.5     15.1
+60m-40_3    bytetrack          217     16.4     107     24         77      2.7     13.3
+60m-40_3    bytetrack+cmc      217     16.4      64      1         28      7.9     16.7
+60m-40_3    ultralytics        217     16.4     180     76        128      1.2     15.2
+70m-90_1    sort               246      6.5      36      7         22      4.2      6.1
+70m-90_1    sort+cmc           246      6.5      30      7         17      3.7      6.2
+70m-90_1    bytetrack          246      6.5      33      5         21      3.3      6.3
+70m-90_1    bytetrack+cmc      246      6.5      24      2         12      7.2      6.4
+70m-90_1    ultralytics        246      6.5      37     13         20      2.1      6.5
+
+total over all videos
+  sort            tracks 502, short 112, mid-births 307
+  sort+cmc        tracks 337, short 60, mid-births 132
+  bytetrack       tracks 461, short 99, mid-births 284
+  bytetrack+cmc   tracks 273, short 22, mid-births 82
+  ultralytics     tracks 660, short 246, mid-births 399
